@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bé Học Tiếng Anh - Bản Hoàn Chỉnh Có Sao Lưu</title>
+    <style>
+        :root { --p: #ff6b6b; --s: #4ecdc4; --bg: #f7f9fc; --q: #a29bfe; }
+        body { font-family: sans-serif; background: var(--bg); display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        .box { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 450px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+        input, select { padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 16px; background: white; }
+        button { padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-add { background: var(--s); color: white; }
+        .btn-sort { background: #ff9f43; color: white; margin-bottom: 20px; }
+        .btn-quiz { background: var(--q); color: white; margin-bottom: 20px; font-size: 16px; }
+        .btn-clear { background: #dfe6e9; color: #636e72; font-size: 11px; margin-top: 10px; }
+        
+        /* Khu vực nút sao lưu */
+        .backup-zone { display: flex; gap: 10px; background: #f1f2f6; padding: 10px; border-radius: 10px; margin-top: 5px; }
+        .btn-backup { background: #2ed573; color: white; font-size: 12px; flex: 1; padding: 8px; }
+        .btn-restore { background: #1e90ff; color: white; font-size: 12px; flex: 1; padding: 8px; position: relative; overflow: hidden; }
+        .btn-restore input { position: absolute; top: 0; left: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px; width: 100%; max-width: 2000px; }
+        .card { background: white; padding: 15px; border-radius: 15px; text-align: center; box-shadow: 0 4px 8px rgba(0,0,0,0.05); position: relative; border: 2px solid transparent; cursor: grab; }
+        .card:active { cursor: grabbing; }
+        .card.dragging { opacity: 0.5; border: 2px dashed #aaa; }
+        
+        /* Tăng kích thước hình ảnh/Emoji hiển thị */
+        .card img, .quiz-box img { width: 100%; height: 400px; object-fit: cover; border-radius: 10px; pointer-events: none; }
+        .emoji { font-size: 90px; line-height: 160px; background: #f9f9f9; border-radius: 10px; }
+        
+        .tag { font-size: 11px; color: #999; display: block; margin-top: 5px; }
+        .delete { position: absolute; top: 5px; right: 5px; color: red; background: none; border: none; font-size: 18px; cursor: pointer; }
+        .speak { width: 100%; background: #ffeaa7; margin-top: 10px; }
+        .nav-btns { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+
+        /* Giao diện vùng Trắc nghiệm */
+        .quiz-box { background: white; padding: 25px; border-radius: 20px; box-shadow: 0 6px 15px rgba(0,0,0,0.15); width: 100%; max-width: 500px; text-align: center; display: none; margin-bottom: 20px; border: 3px solid var(--q); }
+        .quiz-options { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+        
+        /* Phương án và loa hint */
+        .option-wrapper { display: flex; align-items: center; gap: 8px; width: 100%; }
+        .btn-option { background: #f0f2f5; color: #2d3436; text-align: left; padding: 15px; font-size: 30px; border: 2px solid #e4e7eb; flex: 1; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-option:hover { background: #e4e7eb; }
+        .btn-audio-hint { background: #ffeaa7; color: #2d3436; padding: 15px; font-size: 16px; border-radius: 8px; cursor: pointer; width: 50px; flex-shrink: 0; }
+        .btn-audio-hint:hover { background: #fed330; }
+
+        .quiz-score { font-size: 18px; font-weight: bold; color: #2ecc71; margin-bottom: 10px; }
+        .quiz-feedback { font-size: 18px; font-weight: bold; margin-top: 10px; min-height: 24px; }
+        .card-speak-btns { display: flex; gap: 5px; margin-top: 10px; }
+        .card-speak-btns button { padding: 6px; font-size: 12px; flex: 1; }
+    </style>
+</head>
+<body>
+
+    <h1>🍎 Bé Học Tiếng Anh 🌈</h1>
+
+    <!-- Bộ công cụ chính -->
+    <div id="main-controls" style="display: contents;">
+        <div class="box">
+            <input type="text" id="topic" placeholder="Chủ đề (VD: Động vật)">
+            <input type="text" id="word" placeholder="Từ tiếng Anh (Bắt buộc)">
+            <input type="text" id="mean" placeholder="Nghĩa tiếng Việt (Bắt buộc)">
+            <input type="text" id="img" placeholder="Emoji 🐘 hoặc Link ảnh">
+            
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span style="font-size:12px">Tốc độ:</span>
+                <input type="range" id="rate" min="0.1" max="1.5" step="0.1" value="0.8" style="flex:1">
+            </div>
+
+            <button class="btn-add" onclick="addWord()">➕ Thêm Vào Bộ Sưu Tập</button>
+            
+            <!-- Khu vực Sao lưu và Khôi phục -->
+            <div class="backup-zone">
+                <button class="btn-backup" onclick="exportBackup()">📤 Xuất Bản Sao Lưu</button>
+                <button class="btn-restore">
+                    📥 Khôi Phục Dữ Liệu
+                    <input type="file" id="import-file" accept=".json" onchange="importBackup(this)">
+                </button>
+            </div>
+
+            <button class="btn-clear" onclick="clearAll()">Xóa hết làm lại từ đầu</button>
+        </div>
+
+        <div style="display: flex; gap: 10px; width: 100%; max-width: 450px; justify-content: center; align-items: center; margin-bottom: 20px;">
+            <button class="btn-sort" style="margin-bottom: 0; flex: 1;" onclick="sortWords()">✨ Tự động sắp xếp</button>
+            <button class="btn-quiz" style="margin-bottom: 0; flex: 1;" onclick="showQuizSetup()">🎯 Trắc nghiệm</button>
+        </div>
+    </div>
+
+    <!-- Khung thiết lập chọn Chủ đề Trắc nghiệm -->
+    <div class="box" id="quiz-setup-box" style="display: none; text-align: center;">
+		<h3 style="color: var(--q); margin-top: 0;">Cài đặt trắc nghiệm</h3>
+    
+		<label style="display:block; text-align:left; font-size:13px; font-weight:bold; margin-bottom:5px; color:#555;">1. Chọn chủ đề:</label>
+		<select id="select-quiz-topic" style="width: 100%; margin-bottom: 15px;"></select>
+    
+		<label style="display:block; text-align:left; font-size:13px; font-weight:bold; margin-bottom:5px; color:#555;">2. Chế độ kiểm tra:</label>
+		<select id="select-quiz-mode" style="width: 100%; margin-bottom: 20px;">
+			<option value="MIXED">Trộn lẫn</option>
+			<option value="EN_TO_VN">Hỏi Anh đáp Việt</option>
+			<option value="VN_TO_EN">Hỏi Việt đáp Anh</option>
+		</select>
+
+		<div style="display: flex; gap: 10px;">
+			<button style="background: #dfe6e9; color: #2d3436; flex: 1;" onclick="closeQuizSetup()">Quay lại</button>
+			<button style="background: var(--q); color: white; flex: 1;" onclick="startQuiz()">Bắt đầu 🚀</button>
+		</div>
+	</div>
+
+    <!-- Vùng hiển thị Trắc nghiệm -->
+    <div class="quiz-box" id="quiz-box">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="quiz-score" id="quiz-score">Đúng: 0/0</div>
+            <button style="background: #ff7675; color: white; padding: 5px 10px;" onclick="stopQuiz()">Thoát Game</button>
+        </div>
+        <div id="quiz-topic-title" style="font-size: 13px; color: #7f8c8d; text-align: left; margin-top: 5px;">Chủ đề: </div>
+        <hr style="border: 0; border-top: 1px solid #eee; margin: 10px 0;">
+        
+        <div id="quiz-media"></div>
+        <h2 id="quiz-question-text" style="color: var(--p); margin: 15px 0 5px 0; font-size:30px;">Word</h2>
+        <button class="speak" id="btn-quiz-speak" style="width: auto; padding: 5px 15px; margin: 0 auto 15px auto; display: block;">🔊 Nghe câu hỏi</button>
+
+        <div class="quiz-options" id="quiz-options">
+            <!-- Phương án trắc nghiệm -->
+        </div>
+        <div class="quiz-feedback" id="quiz-feedback"></div>
+        <button id="btn-next" style="background: var(--s); color: white; width: 100%; margin-top: 15px; display: none;" onclick="nextQuestion()">Câu tiếp theo ➡️</button>
+    </div>
+
+    <!-- Danh sách thẻ từ vựng hiện tại -->
+    <div class="grid" id="grid"></div>
+
+    <!-- Trình phát âm thanh Google dịch trực tuyến -->
+    <audio id="google-tts-player" style="display: none;"></audio>
+
+    <script>
+        let vocab = JSON.parse(localStorage.getItem('kidVocab_v2')) || [];
+        
+        let quizList = [];
+        let currentQuizIdx = 0;
+        let scoreCorrect = 0;
+        let scoreTotal = 0;
+        let isAnswered = false;
+        let selectedTopic = 'Tất cả';
+        let currentQuizType = 'EN_TO_VN';
+		let selectedMode = 'MIXED';
+
+        function save() {
+            localStorage.setItem('kidVocab_v2', JSON.stringify(vocab));
+            render();
+        }
+
+        function addWord() {
+            const w = document.getElementById('word').value.trim();
+            const m = document.getElementById('mean').value.trim();
+            const t = document.getElementById('topic').value.trim() || 'Chung';
+            const i = document.getElementById('img').value.trim();
+
+            if (!w || !m) {
+                alert("Bố mẹ quên nhập Từ hoặc Nghĩa rồi kìa!");
+                return;
+            }
+
+            vocab.push({ t, w, m, i });
+            save();
+
+            document.getElementById('word').value = '';
+            document.getElementById('mean').value = '';
+            document.getElementById('img').value = '';
+        }
+
+        /* --- CHỨC NĂNG SAO LƯU VÀ KHÔI PHỤC DATA --- */
+        function exportBackup() {
+            if (vocab.length === 0) {
+                alert("Chưa có từ vựng nào trong bộ sưu tập để xuất bản sao lưu mẹ ơi!");
+                return;
+            }
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(vocab));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "tu_vung_cho_be.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importBackup(inputEl) {
+            const file = inputEl.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedData = JSON.parse(e.target.result);
+                    if (Array.isArray(importedData)) {
+                        if (confirm(`Tìm thấy ${importedData.length} từ vựng từ file sao lưu. Bạn có muốn nạp vào ứng dụng không? (Dữ liệu trùng cũ sẽ được gộp chung)`)) {
+                            // Gộp dữ liệu cũ và mới, tránh mất dữ liệu cũ đang có sẵn
+                            vocab = [...vocab, ...importedData];
+                            
+                            // Lọc bỏ trùng lặp tuyệt đối (giữ lại từ duy nhất nếu trùng cả từ lẫn nghĩa)
+                            const uniqueVocab = [];
+                            const map = new Map();
+                            for (const item of vocab) {
+                                const key = `${item.w}-${item.m}`;
+                                if(!map.has(key)){
+                                    map.set(key, true);
+                                    uniqueVocab.push(item);
+                                }
+                            }
+                            vocab = uniqueVocab;
+                            save();
+                            alert("🎉 Đã nhập dữ liệu khôi phục thành công!");
+                        }
+                    } else {
+                        alert("File sao lưu không đúng định dạng chuẩn!");
+                    }
+                } catch (err) {
+                    alert("Đã xảy ra lỗi khi đọc dữ liệu file này!");
+                }
+                inputEl.value = ''; // Reset input file
+            };
+            reader.readAsText(file);
+        }
+
+        function move(idx, step) {
+            const target = idx + step;
+            if (target < 0 || target >= vocab.length) return;
+            [vocab[idx], vocab[target]] = [vocab[target], vocab[idx]];
+            save();
+        }
+
+        function sortWords() {
+            vocab.sort((a, b) => a.t.localeCompare(b.t));
+            save();
+        }
+
+        function clearAll() {
+            if(confirm("Xóa sạch sẽ để làm lại ạ?")) {
+                vocab = [];
+                save();
+            }
+        }
+
+        function speak(txt, langCode = 'en-US') {
+            let cleanTxt = txt.replace(/["?.!]/g, "").trim();
+
+			const audioPlayer = document.getElementById('google-tts-player');
+			const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${langCode}&client=tw-ob&q=${encodeURIComponent(cleanTxt)}`;
+    
+			audioPlayer.src = ttsUrl;
+    
+			const speedRate = parseFloat(document.getElementById('rate').value) || 0.8;
+			audioPlayer.playbackRate = speedRate;
+
+			audioPlayer.play().catch(err => {
+			console.log("Cần tương tác chuột trước khi phát âm thanh.");
+			});
+		}
+
+        let dragIdx = null;
+
+        function render() {
+            const container = document.getElementById('grid');
+            container.innerHTML = '';
+
+            vocab.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.draggable = true;
+                
+                card.ondragstart = () => { dragIdx = index; card.classList.add('dragging'); };
+                card.ondragover = (e) => e.preventDefault();
+                card.ondrop = () => {
+                    const movedItem = vocab.splice(dragIdx, 1)[0];
+                    vocab.splice(index, 0, movedItem);
+                    save();
+                };
+
+                const isLink = (item.i || '').startsWith('http');
+                const media = isLink ? `<img src="${item.i}">` : `<div class="emoji">${item.i || '📖'}</div>`;
+
+                card.innerHTML = `
+                    <button class="delete" onclick="vocab.splice(${index},1); save();">&times;</button>
+                    ${media}
+                    <span class="tag">📁 ${item.t}</span>
+                    <h3 style="margin:5px 0; color:var(--p); font-size:30px;">${item.w}</h3>
+                    <p style="margin:0; font-size:30px">${item.m}</p>
+                    <div class="card-speak-btns">
+                        <button class="speak" style="margin-top:0;" onclick="speak(vocab[${index}].w, 'en-US')">🇺🇸 Nghe Anh</button>
+                        <button class="speak" style="margin-top:0; background:#b2bec3;" onclick="speak('${item.m}', 'vi-VN')">🇻🇳 Nghe Việt</button>
+                    </div>
+                    <div class="nav-btns">
+                        <button onclick="move(${index}, -1)">⬅️</button>
+                        <button onclick="move(${index}, 1)">➡️</button>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        /* --- QUẢN LÝ TRẮC NGHIỆM --- */
+        function showQuizSetup() {
+            if (vocab.length < 3) {
+                alert("Bé cần có ít nhất 3 từ vựng trong bộ sưu tập để chơi trắc nghiệm nhé!");
+                return;
+            }
+
+            let topics = ['Tất cả chủ đề'];
+            vocab.forEach(item => {
+                if(!topics.includes(item.t)) {
+                    topics.push(item.t);
+                }
+            });
+
+            const selectEl = document.getElementById('select-quiz-topic');
+            selectEl.innerHTML = '';
+            topics.forEach(t => {
+                const opt = document.createElement('option');
+                opt.value = t;
+                opt.innerText = t;
+                selectEl.appendChild(opt);
+            });
+
+            document.getElementById('main-controls').style.setProperty('display', 'none', 'important');
+            document.getElementById('grid').style.display = 'none';
+            document.getElementById('quiz-setup-box').style.display = 'block';
+        }
+
+        function closeQuizSetup() {
+            document.getElementById('main-controls').style.setProperty('display', 'contents');
+            document.getElementById('grid').style.display = 'grid';
+            document.getElementById('quiz-setup-box').style.setProperty('display', 'none');
+        }
+        
+        function startQuiz() {
+            selectedTopic = document.getElementById('select-quiz-topic').value;
+			selectedMode = document.getElementById('select-quiz-mode').value;
+
+            let filteredVocab = [];
+            if (selectedTopic === 'Tất cả chủ đề') {
+                filteredVocab = [...vocab];
+            } else {
+                filteredVocab = vocab.filter(item => item.t === selectedTopic);
+            }
+
+            if (filteredVocab.length < 1) {
+                alert("Chủ đề này hiện không có từ vựng nào!");
+                return;
+            }
+
+            document.getElementById('quiz-setup-box').style.display = 'none';
+            document.getElementById('quiz-box').style.display = 'block';
+            document.getElementById('quiz-topic-title').innerText = `Chủ đề: ${selectedTopic}`;
+            
+            quizList = filteredVocab.sort(() => Math.random() - 0.5);
+            currentQuizIdx = 0;
+            scoreCorrect = 0;
+            scoreTotal = 0;
+            
+            showQuestion();
+        }
+
+        function stopQuiz() {
+            document.getElementById('main-controls').style.display = 'contents';
+            document.getElementById('grid').style.display = 'grid';
+            document.getElementById('quiz-box').style.display = 'none';
+            document.getElementById('quiz-setup-box').style.display = 'none';
+        }
+
+        function showQuestion() {
+            isAnswered = false;
+            document.getElementById('btn-next').style.display = 'none';
+            document.getElementById('quiz-feedback').innerHTML = '';
+            document.getElementById('quiz-score').innerText = `Đúng: ${scoreCorrect}/${scoreTotal}`;
+
+            if (currentQuizIdx >= quizList.length) {
+                alert(`Chúc mừng bé đã hoàn thành vòng trắc nghiệm thuộc chủ đề [${selectedTopic}]! 🎉 Kết quả: ${scoreCorrect}/${scoreTotal}`);
+                quizList.sort(() => Math.random() - 0.5);
+                currentQuizIdx = 0;
+            }
+
+            const currentItem = quizList[currentQuizIdx];
+            if (selectedMode === 'MIXED') {
+				currentQuizType = Math.random() > 0.5 ? 'EN_TO_VN' : 'VN_TO_EN';
+			} else {
+				currentQuizType = selectedMode;
+			}
+
+            const isLink = (currentItem.i || '').startsWith('http');
+            const mediaHtml = isLink ? `<img src="${currentItem.i}">` : `<div class="emoji">${currentItem.i || '📖'}</div>`;
+            document.getElementById('quiz-media').innerHTML = mediaHtml;
+
+            let questionText = "";
+            let correctAnswer = "";
+            let wrongOptionsPool = [];
+            let questionLang = 'en-US';
+            let answerLang = 'vi-VN';
+
+            if (currentQuizType === 'EN_TO_VN') {
+                questionText = currentItem.w;
+                correctAnswer = currentItem.m;
+                wrongOptionsPool = vocab.filter(item => item.m !== currentItem.m).map(item => item.m);
+                questionLang = 'en-US';
+                answerLang = 'vi-VN';
+            } else {
+                questionText = currentItem.m;
+                correctAnswer = currentItem.w;
+                wrongOptionsPool = vocab.filter(item => item.w !== currentItem.w).map(item => item.w);
+                questionLang = 'vi-VN';
+                answerLang = 'en-US';
+            }
+
+            document.getElementById('quiz-question-text').innerText = questionText;
+
+            document.getElementById('btn-quiz-speak').onclick = () => {
+                speak(currentQuizType === 'EN_TO_VN' ? currentItem.w : currentItem.m, questionLang);
+            };
+
+            speak(currentQuizType === 'EN_TO_VN' ? currentItem.w : currentItem.m, questionLang);
+
+            let choices = [correctAnswer];
+            wrongOptionsPool.sort(() => Math.random() - 0.5);
+            if (wrongOptionsPool[0]) choices.push(wrongOptionsPool[0]);
+            if (wrongOptionsPool[1]) choices.push(wrongOptionsPool[1]);
+
+            choices.sort(() => Math.random() - 0.5);
+
+            const optionsContainer = document.getElementById('quiz-options');
+            optionsContainer.innerHTML = '';
+            
+            const prefixes = ['A', 'B', 'C'];
+            choices.forEach((choice, index) => {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'option-wrapper';
+
+                const btnOpt = document.createElement('button');
+                btnOpt.className = 'btn-option';
+                btnOpt.innerHTML = `<strong>${prefixes[index]}.</strong> ${choice}`;
+                btnOpt.onclick = () => checkAnswer(btnOpt, choice, correctAnswer);
+
+                const btnAudio = document.createElement('button');
+                btnAudio.className = 'btn-audio-hint';
+                btnAudio.innerText = '🔊';
+                btnAudio.onclick = (e) => {
+                    e.stopPropagation();
+                    speak(choice, answerLang);
+                };
+
+                wrapper.appendChild(btnOpt);
+                wrapper.appendChild(btnAudio);
+                optionsContainer.appendChild(wrapper);
+            });
+        }
+
+        function checkAnswer(selectedBtn, chosen, correct) {
+            if (isAnswered) return;
+            isAnswered = true;
+            scoreTotal++;
+
+            const feedbackEl = document.getElementById('quiz-feedback');
+            const wrappers = document.getElementById('quiz-options').children;
+
+            if (chosen === correct) {
+                selectedBtn.style.background = '#2ecc71';
+                selectedBtn.style.color = 'white';
+                selectedBtn.style.borderColor = '#27ae60';
+                feedbackEl.innerHTML = '🎉 Chính xác! Giỏi quá! 🌟';
+                feedbackEl.style.color = '#2ecc71';
+                scoreCorrect++;
+				
+				// ĐOẠN THÊM MỚI: Đọc lời khen bằng Tiếng Việt khi đúng
+				speak('Chính xác', 'vi-VN');
+            } else {
+                selectedBtn.style.background = '#ff7675';
+                selectedBtn.style.color = 'white';
+                selectedBtn.style.borderColor = '#d63031';
+                feedbackEl.innerHTML = `😢 Chưa đúng rồi! Đáp án là: <b>${correct}</b>`;
+                feedbackEl.style.color = '#ff7675';
+
+                for (let wrapper of wrappers) {
+                    const btn = wrapper.querySelector('.btn-option');
+                    if (btn && btn.innerText.includes(correct)) {
+                        btn.style.background = '#2ecc71';
+                        btn.style.color = 'white';
+                        btn.style.borderColor = '#27ae60';
+                    }
+                }
+				// ĐOẠN THÊM MỚI: Đọc lời động viên bằng Tiếng Việt khi sai
+				speak('Chưa đúng', 'vi-VN');
+            }
+
+            document.getElementById('quiz-score').innerText = `Đúng: ${scoreCorrect}/${scoreTotal}`;
+            document.getElementById('btn-next').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            currentQuizIdx++;
+            showQuestion();
+        }
+
+        render();
+    </script>
+</body>
+</html>
